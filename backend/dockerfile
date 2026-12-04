@@ -1,0 +1,18 @@
+FROM python:3.14-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /apppp
+
+# Install backend dependencies
+COPY backend/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy the model-serving API and its required files
+COPY backend/ ./backend/
+COPY credit_risk/ ./credit_risk/
+
+EXPOSE 5000
+
+CMD ["python", "backend/app.py"]
