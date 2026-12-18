@@ -1,0 +1,19 @@
+% Hand-written table (not generated): values come from the cited papers.
+\caption{Pilot audit of Home Credit studies, based on the published text only. Y = stated; N = stated, but leakage-prone; U = unclear (implied but not stated); NR = not reported; n.c.\ = not checked; -- = not applicable. ``Rows'' asks whether one row per applicant, or a split grouped by applicant, is stated.}
+\label{tab:audit}
+\small
+\begin{tabular}{p{0.19\linewidth}p{0.18\linewidth}*{5}{>{\centering\arraybackslash}p{0.085\linewidth}}}
+\toprule
+Study & Tables & Rows & Split & Prep.\ on train only & Resam\-pling on train only & AUC from proba\-bilities \\
+\midrule
+\citet{febriyanti2023} & application, bureau & U & NR & NR & -- & N \\
+\citet{dasril2023} & application & Y & NR & NR & -- & NR$^{a}$ \\
+\citet{putra2025} & application, previous, bureau & U & Y & N & Y & Y \\
+\citet{yang2025shap} & several & NR & NR & NR & NR & NR$^{a}$ \\
+\citet{jain2026} & application & Y & n.c. & n.c. & Y & n.c. \\
+\citet{yangvasistha2026} & all seven & Y & Y & n.c. & -- & Y \\
+This study, Protocol C & application, bureau & Y & Y & Y & -- & Y \\
+\bottomrule
+\end{tabular}
+
+\smallskip{\footnotesize $^{a}$ No AUC reported.}

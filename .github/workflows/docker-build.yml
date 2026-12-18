@@ -1,13 +1,9 @@
 
 name: Full Stack Docker Build
 
+# Manual only for now: the services moved (backend/ -> ml-service/, new backend-php/), so this build is
+# replaced by the Docker Compose build in integration-e2e.yml (step 3).
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:

@@ -1,0 +1,79 @@
+# Pipeline 1: independent CI for the PHP backend. Runs only when backend-php/ (or this file) changes,
+# so a backend failure never runs, passes or fails the frontend pipeline.
+name: Backend CI (PHP)
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+    paths:
+      - 'backend-php/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'backend-php/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: PHP lint, PHPStan, PHPUnit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-php
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP 8.3 with Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, pdo_sqlite, mbstring
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --strict --no-check-lock
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('backend-php/composer.json', 'backend-php/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install dependencies (composer install)
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Syntax check (php -l)
+        run: composer lint
+
+      - name: Static analysis (PHPStan)
+        run: composer analyse
+
+      - name: Unit tests (PHPUnit)
+        run: vendor/bin/phpunit --log-junit build/junit.xml --testdox
+
+      - name: Package the production build
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress --no-dev --optimize-autoloader
+          tar czf build/backend-php-${{ github.sha }}.tar.gz src public vendor composer.json composer.lock
+
+      - name: Archive build artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-php-build
+          path: |
+            backend-php/build/
+            backend-php/composer.lock
+          if-no-files-found: warn
+          retention-days: 14

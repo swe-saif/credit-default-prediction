@@ -1,0 +1,49 @@
+# Independent CI for the Python research model service (ml-service/ + the credit_risk package it loads).
+# Runs only when those files change.
+name: ML Service CI (Python)
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+    paths:
+      - 'ml-service/**'
+      - 'credit_risk/**'
+      - 'pytest.ini'
+      - '.github/workflows/ml-service-ci.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'ml-service/**'
+      - 'credit_risk/**'
+      - 'pytest.ini'
+      - '.github/workflows/ml-service-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ml-service-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Model API tests (Flask)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'  # same version the model bundle was saved with
+          cache: pip
+          cache-dependency-path: ml-service/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r ml-service/requirements.txt
+
+      - name: Check Python syntax
+        run: python -m compileall -q ml-service credit_risk
+
+      - name: Run model API tests
+        run: python -m pytest -v
