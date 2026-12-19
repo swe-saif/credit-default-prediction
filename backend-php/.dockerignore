@@ -1,0 +1,14 @@
+# Keep the build context small and free of local state and secrets.
+vendor/
+var/
+build/
+tests/
+.phpunit.cache/
+.phpunit.result.cache
+phpstan.neon
+phpunit.xml.dist
+README.md
+.env
+.env.*
+.git
+*.log

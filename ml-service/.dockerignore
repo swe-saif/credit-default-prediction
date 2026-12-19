@@ -1,0 +1,14 @@
+# Only the API, its model and requirements go into the image.
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+test_api.py
+test_pipeline.py
+make_payload.py
+.venv/
+venv/
+.env
+.env.*
+*.log
