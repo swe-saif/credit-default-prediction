@@ -1,2 +1,12 @@
 # Model files must never get line-ending conversion
 *.joblib binary
+
+# Files that run inside Linux containers or on the EC2 server keep LF line endings, even in Windows checkouts.
+Dockerfile text eol=lf
+*.conf text eol=lf
+*.template text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.ini text eol=lf
+.env.example text eol=lf

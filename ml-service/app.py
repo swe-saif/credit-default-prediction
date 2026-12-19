@@ -4,6 +4,7 @@ Run from the project root:  python ml-service/app.py   ->  http://127.0.0.1:5000
 Endpoints: GET /health, POST /predict (JSON object with one value per model input).
 """
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -14,7 +15,9 @@ from flask import Flask, jsonify, request
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent))  # the saved pipeline uses preprocessing code from the credit_risk package
 
-BUNDLE = joblib.load(BASE / "models" / "model_bundle.joblib")  # trusted file produced by credit_risk.export_model
+# Trusted file produced by credit_risk.export_model; MODEL_PATH (see .env.example) can point at another copy.
+MODEL_PATH = Path(os.environ.get("MODEL_PATH", BASE / "models" / "model_bundle.joblib"))
+BUNDLE = joblib.load(MODEL_PATH)
 MODEL = BUNDLE["pipeline"]
 FEATURES = BUNDLE["features"]
 SCHEMA = {field["name"]: field for field in BUNDLE["schema"]}
@@ -83,5 +86,5 @@ def predict():
 
 
 if __name__ == "__main__":
-    # app.run(host="127.0.0.1", port=5000, debug=False)
-         app.run(host="0.0.0.0", port=5000, debug=False)
+    # Development server only; the Docker image serves the app with gunicorn.
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "5000")), debug=False)
