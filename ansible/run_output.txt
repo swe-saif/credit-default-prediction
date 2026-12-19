@@ -1,0 +1,51 @@
+# Ansible run on the AWS EC2 Docker host (ubuntu@ip-172-31-36-70, public IP 3.25.171.212), 2026-12-20
+# Command: sudo ansible-playbook -i ansible/inventory.ini ansible/install_monitoring.yml   (run twice)
+
+========================= FIRST RUN (installs htop) =========================
+PLAY [Install and verify monitoring tools in all application containers]
+
+TASK [Detect the container's package manager]
+ok: [credit-ml-service]
+ok: [credit-frontend]
+ok: [credit-backend-php]
+
+TASK [Fail clearly when no supported package manager exists]
+skipping: [credit-ml-service]
+skipping: [credit-frontend]
+skipping: [credit-backend-php]
+
+TASK [Install htop only if it is missing]
+changed: [credit-frontend]
+changed: [credit-ml-service]
+changed: [credit-backend-php]
+
+TASK [Verify that htop runs]
+ok: [credit-backend-php]
+ok: [credit-ml-service]
+ok: [credit-frontend]
+
+TASK [Report the installed version]
+ok: [credit-ml-service] => { "msg": "credit-ml-service (apt): htop 3.4.1" }
+ok: [credit-backend-php] => { "msg": "credit-backend-php (apt): htop 3.4.1" }
+ok: [credit-frontend] => { "msg": "credit-frontend (apk): htop 3.3.0" }
+
+PLAY RECAP
+credit-backend-php         : ok=4    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+credit-frontend            : ok=4    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+credit-ml-service          : ok=4    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+
+==================== SECOND RUN (idempotent: nothing to change) ====================
+TASK [Install htop only if it is missing]
+ok: [credit-backend-php]
+ok: [credit-ml-service]
+ok: [credit-frontend]
+
+TASK [Report the installed version]
+ok: [credit-ml-service] => { "msg": "credit-ml-service (apt): htop 3.4.1" }
+ok: [credit-backend-php] => { "msg": "credit-backend-php (apt): htop 3.4.1" }
+ok: [credit-frontend] => { "msg": "credit-frontend (apk): htop 3.3.0" }
+
+PLAY RECAP
+credit-backend-php         : ok=4    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+credit-frontend            : ok=4    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+credit-ml-service          : ok=4    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
