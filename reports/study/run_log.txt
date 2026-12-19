@@ -1,0 +1,157 @@
+[09:56:13] Building the joined bureau rows (original construction)
+  reading application_train.csv
+  reading bureau.csv
+[09:56:23]   1,509,345 rows, 135 inputs, 307,511 applicants
+[10:01:17]   protocols seed 0 A_row_split       random_forest       ROC-AUC 0.9943 (285s)
+[10:03:10]   protocols seed 0 A_row_split       lightgbm            ROC-AUC 0.8121 (94s)
+[10:03:44]   protocols seed 0 A_row_split       xgboost             ROC-AUC 0.8599 (20s)
+[10:04:08]   protocols seed 0 A_row_split       logistic_regression ROC-AUC 0.7507 (11s)
+[10:04:51]   protocols seed 0 A_row_split       catboost            ROC-AUC 0.8010 (31s)
+[10:09:00]   protocols seed 0 B_applicant_split random_forest       ROC-AUC 0.7171 (241s)
+[10:09:34]   protocols seed 0 B_applicant_split lightgbm            ROC-AUC 0.7548 (16s)
+[10:10:02]   protocols seed 0 B_applicant_split xgboost             ROC-AUC 0.7413 (16s)
+[10:10:22]   protocols seed 0 B_applicant_split logistic_regression ROC-AUC 0.7521 (9s)
+[10:11:02]   protocols seed 0 B_applicant_split catboost            ROC-AUC 0.7483 (30s)
+[10:15:41]   protocols seed 1 A_row_split       random_forest       ROC-AUC 0.9944 (279s)
+[10:16:03]   protocols seed 1 A_row_split       lightgbm            ROC-AUC 0.8116 (22s)
+[10:16:23]   protocols seed 1 A_row_split       xgboost             ROC-AUC 0.8598 (19s)
+[10:16:34]   protocols seed 1 A_row_split       logistic_regression ROC-AUC 0.7500 (11s)
+[10:17:05]   protocols seed 1 A_row_split       catboost            ROC-AUC 0.7988 (30s)
+[10:21:19]   protocols seed 1 B_applicant_split random_forest       ROC-AUC 0.7173 (254s)
+[10:21:36]   protocols seed 1 B_applicant_split lightgbm            ROC-AUC 0.7640 (16s)
+[10:21:52]   protocols seed 1 B_applicant_split xgboost             ROC-AUC 0.7519 (16s)
+[10:22:02]   protocols seed 1 B_applicant_split logistic_regression ROC-AUC 0.7577 (10s)
+[10:22:32]   protocols seed 1 B_applicant_split catboost            ROC-AUC 0.7553 (30s)
+[10:27:23]   protocols seed 2 A_row_split       random_forest       ROC-AUC 0.9946 (290s)
+[10:27:46]   protocols seed 2 A_row_split       lightgbm            ROC-AUC 0.8122 (23s)
+[10:28:07]   protocols seed 2 A_row_split       xgboost             ROC-AUC 0.8631 (20s)
+[10:28:19]   protocols seed 2 A_row_split       logistic_regression ROC-AUC 0.7520 (12s)
+[10:28:51]   protocols seed 2 A_row_split       catboost            ROC-AUC 0.8008 (32s)
+[10:33:07]   protocols seed 2 B_applicant_split random_forest       ROC-AUC 0.7019 (256s)
+[10:33:24]   protocols seed 2 B_applicant_split lightgbm            ROC-AUC 0.7489 (17s)
+[10:33:41]   protocols seed 2 B_applicant_split xgboost             ROC-AUC 0.7362 (16s)
+[10:33:51]   protocols seed 2 B_applicant_split logistic_regression ROC-AUC 0.7427 (10s)
+[10:34:23]   protocols seed 2 B_applicant_split catboost            ROC-AUC 0.7423 (31s)
+[10:39:12]   protocols seed 3 A_row_split       random_forest       ROC-AUC 0.9943 (289s)
+[10:39:35]   protocols seed 3 A_row_split       lightgbm            ROC-AUC 0.8122 (23s)
+[10:39:55]   protocols seed 3 A_row_split       xgboost             ROC-AUC 0.8598 (20s)
+[10:40:07]   protocols seed 3 A_row_split       logistic_regression ROC-AUC 0.7522 (12s)
+[10:40:39]   protocols seed 3 A_row_split       catboost            ROC-AUC 0.8018 (32s)
+[10:44:54]   protocols seed 3 B_applicant_split random_forest       ROC-AUC 0.7070 (255s)
+[10:45:11]   protocols seed 3 B_applicant_split lightgbm            ROC-AUC 0.7494 (17s)
+[10:45:27]   protocols seed 3 B_applicant_split xgboost             ROC-AUC 0.7350 (16s)
+[10:45:37]   protocols seed 3 B_applicant_split logistic_regression ROC-AUC 0.7432 (10s)
+[10:46:09]   protocols seed 3 B_applicant_split catboost            ROC-AUC 0.7395 (31s)
+[10:50:58]   protocols seed 42 A_row_split       random_forest       ROC-AUC 0.9944 (289s)
+[10:51:22]   protocols seed 42 A_row_split       lightgbm            ROC-AUC 0.8117 (23s)
+[10:51:43]   protocols seed 42 A_row_split       xgboost             ROC-AUC 0.8598 (21s)
+[10:51:55]   protocols seed 42 A_row_split       logistic_regression ROC-AUC 0.7504 (12s)
+[10:52:27]   protocols seed 42 A_row_split       catboost            ROC-AUC 0.7998 (32s)
+[10:56:39]   protocols seed 42 B_applicant_split random_forest       ROC-AUC 0.7123 (252s)
+[10:56:57]   protocols seed 42 B_applicant_split lightgbm            ROC-AUC 0.7568 (17s)
+[10:57:13]   protocols seed 42 B_applicant_split xgboost             ROC-AUC 0.7449 (16s)
+[10:57:23]   protocols seed 42 B_applicant_split logistic_regression ROC-AUC 0.7500 (10s)
+[10:57:54]   protocols seed 42 B_applicant_split catboost            ROC-AUC 0.7469 (31s)
+[10:57:54] saved reports/study/protocols.json
+[10:59:34]   capacity seed 42 random_forest  max_depth=4     A 0.7280 B 0.7279 gap +0.0001
+[11:02:47]   capacity seed 42 random_forest  max_depth=8     A 0.7700 B 0.7404 gap +0.0296
+[11:08:40]   capacity seed 42 random_forest  max_depth=16    A 0.9252 B 0.7403 gap +0.1849
+[11:17:37]   capacity seed 42 random_forest  max_depth=None  A 0.9944 B 0.7123 gap +0.2821
+[11:18:11]   capacity seed 42 lightgbm       num_leaves=7     A 0.7640 B 0.7570 gap +0.0070
+[11:18:51]   capacity seed 42 lightgbm       num_leaves=31    A 0.8117 B 0.7568 gap +0.0549
+[11:19:51]   capacity seed 42 lightgbm       num_leaves=255   A 0.9441 B 0.7491 gap +0.1951
+[11:22:16]   capacity seed 42 lightgbm       num_leaves=2047  A 0.9926 B 0.7390 gap +0.2536
+[11:22:45]   capacity seed 42 xgboost        max_depth=2     A 0.7651 B 0.7581 gap +0.0070
+[11:23:21]   capacity seed 42 xgboost        max_depth=6     A 0.8598 B 0.7449 gap +0.1150
+[11:24:18]   capacity seed 42 xgboost        max_depth=10    A 0.9730 B 0.7123 gap +0.2607
+[11:32:09] Building the one-row-per-applicant table
+  reading application_train.csv
+  reading bureau.csv
+[11:33:17]   corrected seed 0 random_forest       ROC-AUC 0.7149 (59s)
+[11:33:27]   corrected seed 0 lightgbm            ROC-AUC 0.7653 (8s)
+[11:33:37]   corrected seed 0 xgboost             ROC-AUC 0.7548 (8s)
+[11:33:46]   corrected seed 0 logistic_regression ROC-AUC 0.7557 (6s)
+[11:33:57]   corrected seed 0 catboost            ROC-AUC 0.7632 (9s)
+[11:34:08]   imbalance threshold_tuning       ROC-AUC 0.7653 recall@tuned 0.423
+[11:34:17]   imbalance class_weight_balanced  ROC-AUC 0.7677 recall@tuned 0.436
+[11:34:36]   imbalance smote_train_only       ROC-AUC 0.7636 recall@tuned 0.400
+[11:35:37]   corrected seed 1 random_forest       ROC-AUC 0.7141 (60s)
+[11:35:45]   corrected seed 1 lightgbm            ROC-AUC 0.7674 (8s)
+[11:35:53]   corrected seed 1 xgboost             ROC-AUC 0.7542 (8s)
+[11:35:59]   corrected seed 1 logistic_regression ROC-AUC 0.7523 (6s)
+[11:36:08]   corrected seed 1 catboost            ROC-AUC 0.7617 (9s)
+[11:37:11]   corrected seed 2 random_forest       ROC-AUC 0.7129 (60s)
+[11:37:20]   corrected seed 2 lightgbm            ROC-AUC 0.7615 (8s)
+[11:37:28]   corrected seed 2 xgboost             ROC-AUC 0.7521 (8s)
+[11:37:35]   corrected seed 2 logistic_regression ROC-AUC 0.7493 (7s)
+[11:37:44]   corrected seed 2 catboost            ROC-AUC 0.7588 (9s)
+[11:38:46]   corrected seed 3 random_forest       ROC-AUC 0.7121 (60s)
+[11:38:55]   corrected seed 3 lightgbm            ROC-AUC 0.7675 (8s)
+[11:39:03]   corrected seed 3 xgboost             ROC-AUC 0.7549 (8s)
+[11:39:09]   corrected seed 3 logistic_regression ROC-AUC 0.7524 (6s)
+[11:39:18]   corrected seed 3 catboost            ROC-AUC 0.7629 (9s)
+[11:40:22]   corrected seed 42 random_forest       ROC-AUC 0.7101 (60s)
+[11:40:30]   corrected seed 42 lightgbm            ROC-AUC 0.7642 (9s)
+[11:40:39]   corrected seed 42 xgboost             ROC-AUC 0.7515 (9s)
+[11:40:46]   corrected seed 42 logistic_regression ROC-AUC 0.7518 (7s)
+[11:40:56]   corrected seed 42 catboost            ROC-AUC 0.7578 (10s)
+[11:42:16]   corrected 5-fold CV fold 0 random_forest       ROC-AUC 0.7114
+[11:42:28]   corrected 5-fold CV fold 0 lightgbm            ROC-AUC 0.7645
+[11:42:38]   corrected 5-fold CV fold 0 xgboost             ROC-AUC 0.7573
+[11:42:47]   corrected 5-fold CV fold 0 logistic_regression ROC-AUC 0.7507
+[11:42:58]   corrected 5-fold CV fold 0 catboost            ROC-AUC 0.7594
+[11:44:14]   corrected 5-fold CV fold 1 random_forest       ROC-AUC 0.7102
+[11:44:26]   corrected 5-fold CV fold 1 lightgbm            ROC-AUC 0.7587
+[11:44:36]   corrected 5-fold CV fold 1 xgboost             ROC-AUC 0.7471
+[11:44:46]   corrected 5-fold CV fold 1 logistic_regression ROC-AUC 0.7447
+[11:44:57]   corrected 5-fold CV fold 1 catboost            ROC-AUC 0.7548
+[11:46:13]   corrected 5-fold CV fold 2 random_forest       ROC-AUC 0.7150
+[11:46:25]   corrected 5-fold CV fold 2 lightgbm            ROC-AUC 0.7665
+[11:46:35]   corrected 5-fold CV fold 2 xgboost             ROC-AUC 0.7584
+[11:46:44]   corrected 5-fold CV fold 2 logistic_regression ROC-AUC 0.7535
+[11:46:56]   corrected 5-fold CV fold 2 catboost            ROC-AUC 0.7616
+[11:48:12]   corrected 5-fold CV fold 3 random_forest       ROC-AUC 0.7099
+[11:48:23]   corrected 5-fold CV fold 3 lightgbm            ROC-AUC 0.7633
+[11:48:33]   corrected 5-fold CV fold 3 xgboost             ROC-AUC 0.7555
+[11:48:42]   corrected 5-fold CV fold 3 logistic_regression ROC-AUC 0.7519
+[11:48:54]   corrected 5-fold CV fold 3 catboost            ROC-AUC 0.7589
+[11:50:10]   corrected 5-fold CV fold 4 random_forest       ROC-AUC 0.7111
+[11:50:22]   corrected 5-fold CV fold 4 lightgbm            ROC-AUC 0.7617
+[11:50:33]   corrected 5-fold CV fold 4 xgboost             ROC-AUC 0.7523
+[11:50:42]   corrected 5-fold CV fold 4 logistic_regression ROC-AUC 0.7450
+[11:50:54]   corrected 5-fold CV fold 4 catboost            ROC-AUC 0.7532
+[11:50:54] saved reports/study/corrected.json
+[11:50:56]   compact without_gender (deployed)  ROC-AUC 0.7528 TPR gap F-M -0.096
+[11:50:58]   compact with_gender                ROC-AUC 0.7569 TPR gap F-M -0.166
+[11:51:00]   compact proxy check: the 15 inputs predict gender with ROC-AUC 0.794
+[11:51:00] saved reports/study/compact.json
+[11:51:00] Done in 18.8 min
+[11:51:01] Building the joined bureau rows (original construction)
+  reading application_train.csv
+  reading bureau.csv
+[11:51:13]   1,509,345 rows, 135 inputs, 307,511 applicants
+[11:53:02] saved reports/study/capacity.json
+[11:53:02]   capacity seed 42 random_forest  max_depth=4     A 0.7280 B 0.7279 gap +0.0001
+[11:56:22] saved reports/study/capacity.json
+[11:56:22]   capacity seed 42 random_forest  max_depth=8     A 0.7700 B 0.7404 gap +0.0296
+[12:02:21] saved reports/study/capacity.json
+[12:02:21]   capacity seed 42 random_forest  max_depth=16    A 0.9252 B 0.7403 gap +0.1849
+[12:11:46] saved reports/study/capacity.json
+[12:11:46]   capacity seed 42 random_forest  max_depth=None  A 0.9944 B 0.7123 gap +0.2821
+[12:12:21] saved reports/study/capacity.json
+[12:12:21]   capacity seed 42 lightgbm       num_leaves=7     A 0.7640 B 0.7570 gap +0.0070
+[12:13:02] saved reports/study/capacity.json
+[12:13:02]   capacity seed 42 lightgbm       num_leaves=31    A 0.8117 B 0.7568 gap +0.0549
+[12:14:04] saved reports/study/capacity.json
+[12:14:04]   capacity seed 42 lightgbm       num_leaves=255   A 0.9441 B 0.7491 gap +0.1951
+[12:16:35] saved reports/study/capacity.json
+[12:16:35]   capacity seed 42 lightgbm       num_leaves=2047  A 0.9926 B 0.7390 gap +0.2536
+[12:17:08] saved reports/study/capacity.json
+[12:17:08]   capacity seed 42 xgboost        max_depth=2     A 0.7651 B 0.7581 gap +0.0070
+[12:17:43] saved reports/study/capacity.json
+[12:17:43]   capacity seed 42 xgboost        max_depth=4     A 0.8002 B 0.7560 gap +0.0442
+[12:18:29] saved reports/study/capacity.json
+[12:18:29]   capacity seed 42 xgboost        max_depth=6     A 0.8598 B 0.7449 gap +0.1150
+[12:19:31] saved reports/study/capacity.json
+[12:19:31]   capacity seed 42 xgboost        max_depth=10    A 0.9730 B 0.7123 gap +0.2607
+[12:19:31] Done in 28.5 min

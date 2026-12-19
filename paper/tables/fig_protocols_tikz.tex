@@ -1,0 +1,27 @@
+\begin{figure}[!t]
+\centering
+\resizebox{\figwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt},
+  leak/.style={box, fill=red!8, draw=red!60!black},
+  safe/.style={box, fill=blue!7, draw=blue!60!black},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+  \node[box] (app) at (0,0) {\texttt{application\_train}\\307,511 applicants};
+  \node[box] (bur) at (6.2,0) {\texttt{bureau}\\1,716,428 records};
+  \node[box] (join) at (0,-1.55) {Row-level left join\\1,509,345 rows};
+  \node[box] (agg) at (6.2,-1.55) {Aggregate per applicant\\307,511 rows};
+  \node[leak] (a) at (-1.75,-3.3) {\textbf{A. Row split}\\(original protocol)\\93.5\% test rows seen};
+  \node[safe] (b) at (1.85,-3.3) {\textbf{B. Applicant split}\\grouped by applicant\\0\% test rows seen};
+  \node[safe] (c) at (6.2,-3.3) {\textbf{C. Split first}\\train / validation / test\\preprocessing in Pipeline};
+  \draw[arr] (app) -- (join);
+  \draw[arr] (bur.south west) -- (join.north east);
+  \draw[arr] (bur) -- (agg);
+  \draw[arr] (app.south east) -- (agg.north west);
+  \draw[arr] (join) -- (a);
+  \draw[arr] (join) -- (b);
+  \draw[arr] (agg) -- (c);
+\end{tikzpicture}}
+\caption{The three evaluation protocols. A and B use the same joined rows, preprocessing and models and differ only in how rows are assigned to the test set. C is the corrected pipeline with one row per applicant.}
+\label{fig:protocols}
+\end{figure}

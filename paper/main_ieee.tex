@@ -1,0 +1,47 @@
+% IEEE two-column journal layout (IEEEtran). Build: latexmk -pdf main_ieee.tex
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{adjustbox}
+% Shrink a table only if it is wider than the line.
+\newcommand{\fitwidth}[1]{\begin{adjustbox}{max width=\linewidth}#1\end{adjustbox}}
+
+% \citealp is used in the shared body; natbib provides it in numeric mode as well.
+\newcommand{\figwidth}{\columnwidth}
+\newenvironment{widetable}{\begin{table*}[!t]}{\end{table*}}
+
+\emergencystretch=2em
+\input{numbers}
+\begin{document}
+
+\title{Duplicated Borrowers, Inflated Results: Join Leakage, Model Capacity and Model Selection in Credit Default Prediction}
+\author{Saifullah%
+\thanks{Saifullah is with [Department, University, City, Country] (e-mail: [corresponding author e-mail]).}}
+\markboth{Manuscript submitted for review}{Saifullah: Join Leakage in Credit Default Prediction}
+\maketitle
+
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+\begin{IEEEkeywords}
+Data leakage, group leakage, credit default prediction, model selection, Home Credit.
+\end{IEEEkeywords}
+
+\input{body}
+
+\section*{Acknowledgment}
+[Optional: supervisors, funding, computing resources.]
+
+\bibliographystyle{IEEEtranN}
+\bibliography{references}
+
+\end{document}

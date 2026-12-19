@@ -1,0 +1,31 @@
+{
+    "name": "swe-saif/credit-risk-php-api",
+    "description": "PHP backend for the credit default research app: users, applicant catalog and predictions served by the Python model service.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.2",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-pdo": "*",
+        "ext-pdo_sqlite": "*"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": { "App\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "App\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "lint": "find src public tests -name '*.php' -print0 | xargs -0 -n1 php -l",
+        "analyse": "phpstan analyse --no-progress",
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
