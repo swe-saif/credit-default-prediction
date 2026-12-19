@@ -1,0 +1,17 @@
+% Hand-written table (not generated): values come from the cited papers.
+\caption{Discrepancies in \citet{febriyanti2023}, found by recomputation from the paper's confusion matrices and data description.}
+\label{tab:paper}
+\small
+\begin{tabular}{p{0.24\linewidth}p{0.33\linewidth}p{0.33\linewidth}}
+\toprule
+Item & Reported & Recomputed or observed \\
+\midrule
+AUC & 0.50 for Random Forest and LightGBM & Equals (recall + specificity)/2, e.g.\ (0.0015 + 0.99995)/2; computed from 0/1 labels, not probabilities \\
+F1 & 0.02 for all four models & 0.02 (logistic regression), 0.15 (decision tree), 0.003 (Random Forest, LightGBM) \\
+Confusion matrices & Random Forest and LightGBM each $[[84750, 4], [7491, 11]]$ & Identical predictions by two algorithms on 92,256 rows \\
+Accuracy & 91.88\%, presented as good & Always predicting ``no default'' gives 91.87\% on the same test rows \\
+Bureau rows & 1,048,575 & Published file has 1,716,428; the reported number equals Excel's row limit minus a header row \\
+Rows after left join & 307,513 & The described left join yields 1,509,345 rows \\
+Split, seed, hyperparameters & Not reported & Test size 92,256 is consistent with a 70:30 split \\
+\bottomrule
+\end{tabular}

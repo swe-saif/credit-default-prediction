@@ -1,0 +1,281 @@
+% Main text, shared by main_bistek.tex (journal layout) and main_ieee.tex (IEEE layout).
+% Every number in this file comes from reports/metrics.json, reports/leakage_check.json or
+% reports/deploy_model.json in the project repository; see paper/CHECKLIST.md for the cross-check.
+
+\section{Introduction}
+
+Credit default prediction is one of the most studied applications of machine learning in finance. Lenders estimate the probability that an applicant will fail to repay, and even small gains in how well a model ranks applicants translate into fewer losses and broader access to credit \citep{gunnarsson2021,yangvasistha2026}. The Home Credit Default Risk dataset \citep{montoya2018}, released through a Kaggle competition in 2018, has become a standard benchmark for this task. It is larger and more realistic than older credit datasets: 307,511 labelled applications, a default rate of about 8\%, and six auxiliary tables that describe each applicant's previous loans, credit-bureau records, card balances and instalment payments.
+
+The auxiliary tables are what make the dataset attractive, and they are also what makes it easy to evaluate incorrectly. Each applicant has zero, one or many rows in every auxiliary table. A straightforward \texttt{merge} on the applicant identifier copies the application once per auxiliary record. If the merged rows are then split at random into training and test sets, most applicants end up on both sides of the split. The model is then tested partly on people it has already seen, and its scores measure memorisation rather than prediction. Leakage of this kind, caused by non-independent rows that belong to the same unit, is well documented in neuroimaging, where splitting brain scans by slice instead of by patient raised test accuracy by about 30\% on one public dataset \citep{yagis2021}, and repeated subjects drastically inflated connectome-based prediction \citep{rosenblatt2024}. A survey across 17 fields found leakage in at least 294 published papers \citep{kapoor2023}. In credit modelling, recent audits have focused on a different mechanism, resampling or scaling performed before the split \citep{hayat2025}, and on single-table or time-indexed data \citep{hu2026,mishra2026}. To our knowledge, leakage caused by one-to-many joins in multi-table credit data has not been measured.
+
+We encountered the problem while replicating \citet{febriyanti2023}, who joined the Home Credit application and bureau tables and reported that Random Forest and LightGBM were jointly the best models, each with 91.88\% accuracy. Following the join described in that paper, our first implementation reached 98.5\% accuracy and a ROC-AUC of 0.994 with Random Forest, far above both the original study and the published state of the art on this dataset \citep{hlongwane2024,yangvasistha2026}. Investigating that result led to the present study.
+
+This paper makes four contributions:
+\begin{enumerate}
+  \item \textbf{A controlled measurement of join leakage.} On the same 1,509,345 joined rows, with identical preprocessing and models, we compare a random row split with a split that keeps every applicant on one side. Only the split changes, so the difference isolates the effect of leakage.
+  \item \textbf{Evidence that leakage changes conclusions, not only scores.} The leaky protocol does not just inflate every model by a similar amount; it inverts the ranking of the three models, so a study using it would recommend the wrong one.
+  \item \textbf{A corrected replication of \citet{febriyanti2023}.} We rebuild the experiment with one row per applicant, preprocessing fitted on training data only, threshold selection on a validation set and probability-based metrics, and we recompute the original paper's metrics from its own confusion matrices.
+  \item \textbf{A pilot audit and a reporting checklist.} We examine how six recent Home Credit studies report the steps that determine whether leakage is possible, and propose a six-item checklist for multi-table credit data.
+\end{enumerate}
+
+Section~\ref{sec:review} reviews related work. Section~\ref{sec:methods} describes the data, the protocols and the audit. Section~\ref{sec:results} presents and discusses the results, and Section~\ref{sec:conclusion} concludes.
+
+\section{Literature Review}\label{sec:review}
+
+\subsection{Machine learning on the Home Credit dataset}
+
+Gradient-boosted decision trees dominate tabular credit scoring. On Home Credit, \citet{yangvasistha2026} report a LightGBM baseline with ROC-AUC 0.769 and PR-AUC 0.254 using all seven tables, and raise this to 0.782 by adding embeddings from a heterogeneous graph neural network. \citet{hlongwane2024} report ROC-AUC 0.794 after adding alternative-data predictors selected with model-X knockoffs. \citet{jain2026} combine the application table with news-sentiment features in a stacking ensemble and report ROC-AUC 0.832, with resampling applied to the training split only. Interpretability studies consistently find the external credit scores \texttt{EXT\_SOURCE\_2} and \texttt{EXT\_SOURCE\_3} to be the strongest predictors \citep{yang2025shap}. Fairness has also been studied on this dataset: \citet{ying2024} show that removing gender from the model does not by itself remove disparities between men and women, and propose group-specific thresholds. Beyond Home Credit, recent work examines graph-based and temporal models \citep{zandi2025}, calibration and fairness under distribution shift \citep{nayak2026}, and tabular foundation models \citep{baesens2026}.
+
+Lower-tier publications on the same dataset often report accuracy close to 92\% \citep{febriyanti2023,dasril2023}. Because 91.9\% of applicants repay, a model that never predicts default reaches the same accuracy. Such results are uninformative unless they are accompanied by threshold-free ranking metrics such as ROC-AUC and PR-AUC, which matter most under class imbalance \citep{saito2015}.
+
+\subsection{Data leakage}
+
+Data leakage occurs when information that would not be available at prediction time, or information about the test set, influences model training \citep{kaufman2012}. \citet{kapoor2023} classify its forms and show that correcting leakage removed the apparent advantage of complex models over logistic regression in a civil-war prediction benchmark. Among these forms, \emph{non-independence between training and test data} is the most relevant here: when several rows describe the same entity, a random row split places related rows on both sides. \citet{yagis2021} demonstrated this for brain MRI, where slices of one patient's scan were divided between training and test sets, and \citet{rosenblatt2024} found that repeated subjects and feature selection on the full data inflated prediction performance far more than other leakage forms.
+
+In finance, \citet{hayat2025} showed that even a minimal neural network reaches near-perfect credit-card fraud detection scores when SMOTE oversampling is applied before the train--test split, and argued that many published results suffer from this flaw. \citet{hu2026} enforce temporal splits and remove post-event variables for mortgage default, and \citet{mishra2026} use group- and time-aware validation in financial risk detection, reporting that leakage-safe protocols reduce previously inflated accuracy estimates.
+
+\subsection{Research gap}
+
+Existing leakage studies in credit and fraud modelling concern resampling, scaling or time. None measures the effect of joining one-to-many auxiliary tables and splitting the resulting rows at random, although this is the most direct way to combine the Home Credit tables and is the procedure described by at least one published study \citep{febriyanti2023}. It is also unknown whether such leakage only shifts all scores upwards, which would leave model comparisons intact, or changes which model appears best. This study addresses both questions.
+
+\section{Research Methods}\label{sec:methods}
+
+\subsection{Data}
+
+We use two files of the Home Credit Default Risk dataset \citep{montoya2018}, the same two used by \citet{febriyanti2023}: \texttt{application\_train.csv} (307,511 applications, 122 columns including the binary target \texttt{TARGET}) and \texttt{bureau.csv} (1,716,428 records of applicants' loans at other institutions, 17 columns). Of the 307,511 applicants, 44,020 have no bureau record, 36,072 have exactly one, and 227,419 have two or more, up to a maximum of 116. The default rate is 8.07\%.
+
+\subsection{Experimental protocols}
+
+Figure~\ref{fig:protocols} summarises the three protocols. All of them use the same three classifiers with the settings of the replicated study, so that differences in results come from data handling only: Random Forest \citep{breiman2001}, LightGBM \citep{ke2017} and XGBoost \citep{chen2016}, each with 100 trees and random seed 42, other parameters at library defaults (scikit-learn 1.9.1, LightGBM 4.7.0, XGBoost 3.4.1; \citealp{pedregosa2011}).
+
+\begin{figure}[!t]
+\centering
+\resizebox{\figwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt},
+  leak/.style={box, fill=red!8, draw=red!60!black},
+  safe/.style={box, fill=blue!7, draw=blue!60!black},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+  \node[box] (app) at (0,0) {\texttt{application\_train}\\307,511 applicants};
+  \node[box] (bur) at (6.2,0) {\texttt{bureau}\\1,716,428 records};
+  \node[box] (join) at (0,-1.55) {Row-level left join\\1,509,345 rows};
+  \node[box] (agg) at (6.2,-1.55) {Aggregate per applicant\\307,511 rows};
+  \node[leak] (a) at (-1.75,-3.3) {\textbf{A. Row split}\\(original protocol)\\93.5\% test rows seen};
+  \node[safe] (b) at (1.85,-3.3) {\textbf{B. Applicant split}\\grouped by applicant\\0\% test rows seen};
+  \node[safe] (c) at (6.2,-3.3) {\textbf{C. Split first}\\train / validation / test\\preprocessing in Pipeline};
+  \draw[arr] (app) -- (join);
+  \draw[arr] (bur.south west) -- (join.north east);
+  \draw[arr] (bur) -- (agg);
+  \draw[arr] (app.south east) -- (agg.north west);
+  \draw[arr] (join) -- (a);
+  \draw[arr] (join) -- (b);
+  \draw[arr] (agg) -- (c);
+\end{tikzpicture}}
+\caption{The three evaluation protocols. A and B use the same joined rows, preprocessing and models and differ only in how rows are assigned to the test set. C is the corrected pipeline with one row per applicant.}
+\label{fig:protocols}
+\end{figure}
+
+\paragraph{Protocol A: row split (leaky).} We rebuild the procedure described by \citet{febriyanti2023}. The two files are left-joined on \texttt{SK\_ID\_CURR}, producing 1,509,345 rows and 135 predictors after the identifiers are removed. Following the original pipeline, the employment-length placeholder value 365,243 days is set to missing, numeric missing values are filled with the column mean, text missing values with the label \texttt{Data\_Not\_Available}, and categories are encoded as integers; all of these statistics are computed on the full joined table. The rows are then split 80:20 at random, stratified by the target (1,207,476 training and 301,869 test rows).
+
+\paragraph{Protocol B: applicant split.} Identical to Protocol A except for the split, which uses scikit-learn's group shuffle split (\texttt{GroupShuffleSplit}) with the applicant identifier as the group, so every row of an applicant lies on the same side (1,208,572 training and 300,773 test rows). Comparing A and B isolates the effect of applicants appearing in both sets. For a random row split with test fraction $p$, a test row whose applicant has $k$ rows has at least one sibling row in training with probability approximately $1-p^{\,k-1}$. The expected share of test rows with a sibling in training is therefore
+\begin{equation}
+  \omega \approx \frac{\sum_i k_i \left(1-p^{\,k_i-1}\right)}{\sum_i k_i},
+  \label{eq:overlap}
+\end{equation}
+where $k_i$ is the number of rows of applicant $i$. Applicants with a single row contribute nothing to the numerator, so with 80,092 single-row applicants $\omega$ cannot exceed $1-80{,}092/1{,}509{,}345 = 94.7\%$.
+
+\paragraph{Protocol C: one row per applicant (corrected pipeline).} Bureau records are summarised per applicant before the join: the number of loans, the number per status, currency and credit type, and the mean, maximum and minimum of every numeric column, plus the sum for monetary columns. Applicants without bureau records receive zero counts. The resulting table has exactly one row per applicant and 186 predictors. It is split into 80\% development and 20\% test data, and the development part again into 80\% training and 20\% validation data, all stratified (196,806 / 49,202 / 61,503 applicants). Imputation and encoding live inside a scikit-learn \texttt{Pipeline} fitted on the training part only. The employment placeholder is kept as a binary indicator before being set to missing, and categories unseen in training are mapped to a dedicated code.
+
+\subsection{Evaluation}
+
+The primary metrics are the area under the ROC curve (ROC-AUC) and the area under the precision--recall curve (PR-AUC), both computed from predicted probabilities. PR-AUC is reported because the positive class is rare \citep{saito2015}; its value for a random model equals the default rate, about 0.08. Accuracy, precision, recall and F1 are reported at the conventional threshold of 0.5, as in the replicated study, and for Protocol C also at a threshold chosen to maximise F1 on the validation set. The test set is used once. Approximate 95\% confidence intervals for ROC-AUC follow \citet{hanley1982}. For Protocols A and B these intervals assume independent rows and are therefore too narrow, because rows of the same applicant are correlated; they are reported only to show that sampling error is small relative to the effects studied. As a reference point, a model that always predicts ``no default'' reaches 91.9\% accuracy on the Protocol C test set.
+
+\subsection{Re-examination of the original study}
+
+\citet{febriyanti2023} report accuracy, precision, recall, F1 and AUC together with confusion matrices for four models. We recompute every metric from these confusion matrices and compare it with the reported value. We also compare the reported data dimensions with those of the published files.
+
+\subsection{Pilot audit of published pipelines}
+
+To gauge how often the information needed to rule out leakage is reported, we examined six recent studies on the Home Credit dataset that report classification results \citep{febriyanti2023,dasril2023,putra2025,yang2025shap,jain2026,yangvasistha2026}. For each study we recorded which tables were used and whether the text states (i) that each applicant contributes one row, or that the split is grouped by applicant; (ii) the split procedure; (iii) that preprocessing is fitted on training data only; (iv) that resampling, if any, is applied to training data only; and (v) that AUC is computed from probabilities. This is a pilot of a planned systematic review, not a complete survey; Section~\ref{sec:limitations} discusses its limits.
+
+\subsection{Reproducibility}
+
+All code, the experiment logs and the result files are available in a public repository (Section~\ref{sec:availability}). The experiments ran on Python 3.14.7. Protocols A and B take about ten minutes on a laptop and Protocol C about one minute.
+
+\section{Results and Discussion}\label{sec:results}
+
+\subsection{How much the row split leaks}
+
+Under Protocol A, 93.5\% of the 301,869 test rows belong to applicants who also have at least one row in the training set, close to the 94.7\% upper bound of Equation~\eqref{eq:overlap}. The bound is nearly reached because applicants with several bureau records have many rows (6.3 on average), so almost all of their test rows have siblings in training. Under Protocol B the overlap is 0\% by construction.
+
+\subsection{Leakage inflates every model, but not equally}
+
+Table~\ref{tab:leakage} and Figure~\ref{fig:auc} compare Protocols A and B. Changing only the split lowered ROC-AUC by 0.282 for Random Forest (from 0.994 to 0.712), by 0.115 for XGBoost and by 0.055 for LightGBM. Relative to the leakage-free values, the leaky protocol overstated ROC-AUC by 39.6\%, 15.4\% and 7.3\%, respectively. These differences are two orders of magnitude larger than the sampling error of the estimates (standard errors between 0.0003 and 0.0019).
+
+The threshold-based metrics change even more. With leakage, Random Forest recalled 81.1\% of defaulters at a precision of 99.97\%; without leakage, it recalled 0.4\%. Accuracy fell only from 98.5\% to 92.2\% (Figure~\ref{fig:accrec}), and the leakage-free value is barely above the 92.1\% of the always-``no default'' rule on this test set. The leaky Protocol A reproduces the result of our original implementation (98.45\% accuracy, ROC-AUC 0.994), confirming that the result was caused by leakage and not by a coding error elsewhere.
+
+\begin{widetable}
+\centering
+\caption{Effect of the split on the same 1,509,345 joined rows. Threshold-based metrics use 0.5. ROC-AUC intervals follow \citet{hanley1982} and assume independent rows (see text). $\Delta$ is the drop in ROC-AUC from Protocol A to Protocol B.}
+\label{tab:leakage}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Model & Protocol & Accuracy & Precision & Recall & F1 & ROC-AUC [95\% CI] & $\Delta$ \\
+\midrule
+\multirow{2}{*}{Random Forest} & A: row split & 0.985 & 1.000 & 0.811 & 0.895 & 0.994 [0.994, 0.995] & \multirow{2}{*}{0.282} \\
+ & B: applicant split & 0.922 & 0.746 & 0.004 & 0.007 & 0.712 [0.709, 0.716] & \\
+\addlinespace
+\multirow{2}{*}{XGBoost} & A: row split & 0.930 & 0.839 & 0.132 & 0.229 & 0.860 [0.857, 0.863] & \multirow{2}{*}{0.115} \\
+ & B: applicant split & 0.920 & 0.434 & 0.050 & 0.089 & 0.745 [0.741, 0.749] & \\
+\addlinespace
+\multirow{2}{*}{LightGBM} & A: row split & 0.923 & 0.750 & 0.030 & 0.058 & 0.812 [0.808, 0.815] & \multirow{2}{*}{0.055} \\
+ & B: applicant split & 0.921 & 0.463 & 0.021 & 0.040 & 0.757 [0.753, 0.760] & \\
+\bottomrule
+\end{tabular}}
+\end{widetable}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\figwidth]{figures/fig_auc_protocols.pdf}
+\caption{Test ROC-AUC of each model under the leaky row split (A), the applicant split on the same rows (B) and the one-row-per-applicant pipeline (C).}
+\label{fig:auc}
+\end{figure}
+
+The size of the inflation follows model flexibility. Random Forest grows each tree until its leaves are pure, so a test row that differs from a training row of the same applicant only in its bureau columns can fall into a leaf populated by that applicant's training rows, and the model effectively looks the applicant up. The boosted models in their default configurations build shallower trees (LightGBM limits each tree to 31 leaves) and are less able to memorise individuals. This explanation is consistent with the ordering of the inflation but was not tested directly; varying tree depth is planned future work (Section~\ref{sec:conclusion}).
+
+\subsection{Leakage reverses the model ranking}
+
+Because the inflation differs between models, the leaky protocol does not preserve their order (Figure~\ref{fig:rank}). Under Protocol A the ranking by ROC-AUC is Random Forest, XGBoost, LightGBM. Under Protocol B it is LightGBM, XGBoost, Random Forest: every one of the three pairwise comparisons is reversed, so Kendall's rank correlation between the two rankings is $-1$. The model that looked best by a wide margin is the weakest once leakage is removed. A study using the leaky protocol would therefore not only overstate performance but also recommend the wrong model. Protocol C, which uses a different and leakage-free data construction, agrees with Protocol B (Table~\ref{tab:corrected}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\figwidth]{figures/fig_rank_reversal.pdf}
+\caption{Test ROC-AUC and rank of each model under the leaky row split and the leakage-free applicant split. All three pairwise orderings reverse.}
+\label{fig:rank}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\figwidth]{figures/fig_accuracy_recall.pdf}
+\caption{Accuracy and recall at the 0.5 threshold. Accuracy barely changes once leakage is removed, while recall of Random Forest collapses from 81.1\% to 0.4\%.}
+\label{fig:accrec}
+\end{figure}
+
+\subsection{Corrected pipeline}
+
+Table~\ref{tab:corrected} reports Protocol C. LightGBM is the best model (ROC-AUC 0.764, PR-AUC 0.259, about three times the random baseline of 0.08), followed by XGBoost (0.751) and Random Forest (0.710). The intervals of LightGBM and XGBoost overlap slightly, so their order should be confirmed with paired tests over repeated runs; Random Forest is clearly behind both. These values agree with the applicant split of Protocol B and with the LightGBM baseline of \citet{yangvasistha2026} (ROC-AUC 0.769 with all seven tables), although our model uses only two tables. Summarising bureau records per applicant therefore loses little predictive information while guaranteeing one prediction per applicant.
+
+At the 0.5 threshold all three models reach about 92\% accuracy and detect between 0.3\% and 4.5\% of defaulters. This is the pattern reported by \citet{febriyanti2023} and \citet{dasril2023}. Choosing the threshold on the validation set (0.16--0.17) raises recall to 38--39\% on the test set, at the cost of flagging 9--13\% of applicants who repay. Which trade-off is appropriate depends on the cost of a missed default relative to a rejected good applicant; the F1 criterion used here is a neutral default, not a recommendation for lending practice.
+
+\begin{widetable}
+\centering
+\caption{Corrected pipeline (Protocol C): one row per applicant, 186 predictors, 61,503 test applicants (8.07\% defaults). The tuned threshold maximises F1 on the validation set. An always-``no default'' rule has accuracy 0.919.}
+\label{tab:corrected}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+ & & & \multicolumn{4}{c}{At tuned threshold} & At 0.5 \\
+\cmidrule(lr){4-7}\cmidrule(lr){8-8}
+Model & ROC-AUC [95\% CI] & PR-AUC & Threshold & Precision & Recall & F1 & Recall \\
+\midrule
+Random Forest & 0.710 [0.702, 0.718] & 0.204 & 0.170 & 0.211 & 0.384 & 0.272 & 0.003 \\
+XGBoost & 0.751 [0.743, 0.760] & 0.232 & 0.161 & 0.241 & 0.391 & 0.298 & 0.045 \\
+LightGBM & \textbf{0.764} [0.756, 0.772] & \textbf{0.259} & 0.168 & \textbf{0.270} & 0.381 & \textbf{0.316} & 0.026 \\
+\bottomrule
+\end{tabular}}
+\end{widetable}
+
+\subsection{Re-examination of the replicated study}
+
+Table~\ref{tab:paper} lists the discrepancies found by recomputing the metrics of \citet{febriyanti2023} from their own confusion matrices and data description. Three affect the paper's conclusions. First, every reported AUC equals $(\text{recall}+\text{specificity})/2$, the area under a ROC ``curve'' built from hard 0/1 predictions. For a model that almost never predicts default this value is close to 0.5 regardless of how well the model ranks applicants. Second, Random Forest and LightGBM have identical confusion matrices, $\left[\begin{smallmatrix}84{,}750 & 4\\ 7{,}491 & 11\end{smallmatrix}\right]$, on 92,256 test rows; two different algorithms producing identical predictions on that many rows is very unlikely, and the conclusion that both models are jointly best rests on this table. Third, the reported accuracy of 91.88\% is only 0.01 percentage points above the 91.87\% of predicting ``no default'' for every test row in that same confusion matrix.
+
+\begin{widetable}
+\centering
+\caption{Discrepancies in \citet{febriyanti2023}, found by recomputation from the paper's confusion matrices and data description.}
+\label{tab:paper}
+\small
+\begin{tabular}{p{0.24\linewidth}p{0.33\linewidth}p{0.33\linewidth}}
+\toprule
+Item & Reported & Recomputed or observed \\
+\midrule
+AUC & 0.50 for Random Forest and LightGBM & Equals (recall + specificity)/2, e.g.\ (0.0015 + 0.99995)/2; computed from 0/1 labels, not probabilities \\
+F1 & 0.02 for all four models & 0.02 (logistic regression), 0.15 (decision tree), 0.003 (Random Forest, LightGBM) \\
+Confusion matrices & Random Forest and LightGBM each $[[84750, 4], [7491, 11]]$ & Identical predictions by two algorithms on 92,256 rows \\
+Accuracy & 91.88\%, presented as good & Always predicting ``no default'' gives 91.87\% on the same test rows \\
+Bureau rows & 1,048,575 & Published file has 1,716,428; the reported number equals Excel's row limit minus a header row \\
+Rows after left join & 307,513 & The described left join yields 1,509,345 rows \\
+Split, seed, hyperparameters & Not reported & Test size 92,256 is consistent with a 70:30 split \\
+\bottomrule
+\end{tabular}
+\end{widetable}
+
+Under the original evaluation (threshold 0.5, AUC from labels), our corrected pipeline reproduces the original findings: accuracy 0.92 for all three models, recall between 0.003 and 0.045, and label-based AUC between 0.50 and 0.52. Evaluated with probability-based metrics, the same models reach ROC-AUC between 0.71 and 0.76, and LightGBM is clearly better than Random Forest rather than tied with it. The apparent agreement between the replication and the original is therefore an artefact of the metrics. The row count reported after the join (307,513) is close to one row per applicant and inconsistent with the join described; without the original code we cannot tell which data were used, which is itself a reason for the reporting standards proposed below.
+
+\subsection{Pilot audit of published pipelines}
+
+Table~\ref{tab:audit} summarises the six studies. Of the four studies that combine several tables, only one \citep{yangvasistha2026} states how auxiliary records are reduced to one entity per applicant; two describe joins without saying whether records were aggregated, and one does not describe the combination at all. Three of the six do not describe their train--test split. None of the four studies whose preprocessing we checked states that preprocessing was fitted on training data only, and one describes imputation, scaling and feature selection before the split \citep{putra2025}. Two studies report no AUC and one computes it from hard labels. One study reports accuracy, precision and recall all close to 0.77 \citep{yang2025shap}; precision of that level at the original 8\% default rate would far exceed every other result on this dataset, which suggests that the evaluation data were rebalanced, although the paper does not say so. None of these observations shows that a particular study is affected by leakage; they show that readers cannot tell.
+
+\begin{widetable}
+\centering
+\caption{Pilot audit of Home Credit studies, based on the published text only. Y = stated; N = stated, but leakage-prone; U = unclear (implied but not stated); NR = not reported; n.c.\ = not checked; -- = not applicable. ``Rows'' asks whether one row per applicant, or a split grouped by applicant, is stated.}
+\label{tab:audit}
+\small
+\begin{tabular}{p{0.19\linewidth}p{0.18\linewidth}*{5}{>{\centering\arraybackslash}p{0.085\linewidth}}}
+\toprule
+Study & Tables & Rows & Split & Prep.\ on train only & Resam\-pling on train only & AUC from proba\-bilities \\
+\midrule
+\citet{febriyanti2023} & application, bureau & U & NR & NR & -- & N \\
+\citet{dasril2023} & application & Y & NR & NR & -- & NR$^{a}$ \\
+\citet{putra2025} & application, previous, bureau & U & Y & N & Y & Y \\
+\citet{yang2025shap} & several & NR & NR & NR & NR & NR$^{a}$ \\
+\citet{jain2026} & application & Y & n.c. & n.c. & Y & n.c. \\
+\citet{yangvasistha2026} & all seven & Y & Y & n.c. & -- & Y \\
+This study, Protocol C & application, bureau & Y & Y & Y & -- & Y \\
+\bottomrule
+\end{tabular}
+
+\smallskip{\footnotesize $^{a}$ No AUC reported.}
+\end{widetable}
+
+\subsection{A reporting checklist for multi-table credit data}
+
+Based on these findings we propose six items that a study on multi-table credit data should report. Each item can be checked from the paper and the code.
+\begin{enumerate}
+  \item \textbf{Unit of analysis.} State that each applicant contributes one row (for example by aggregating auxiliary tables), or split with groups defined by the applicant identifier.
+  \item \textbf{Overlap check.} Report the share of test applicants that also appear in training; it must be zero.
+  \item \textbf{Fitting order.} Split before fitting anything; keep imputation, encoding, scaling, feature selection and resampling inside a pipeline fitted on training data.
+  \item \textbf{Threshold selection.} Choose decision thresholds on validation data, never on the test set.
+  \item \textbf{Metrics.} Report ROC-AUC and PR-AUC computed from probabilities, and give the always-majority baseline next to any accuracy figure.
+  \item \textbf{Reproducibility.} Report the split ratio, random seeds, hyperparameters and library versions, and release code.
+\end{enumerate}
+
+\subsection{Practical implications}
+
+The results matter beyond this dataset. A lender evaluating vendors or internal models on joined data would prefer the most memorising model and deploy the weakest one. Leakage of this kind is also hard to detect from the scores alone: the leaky LightGBM result (ROC-AUC 0.812) is only moderately above the leakage-free one and would not look suspicious. Only the extreme Random Forest result revealed the problem in our case. Group-aware splitting or per-applicant aggregation removes it at negligible cost.
+
+The corrected pipeline can also be made practical. In the accompanying repository we retrain the same LightGBM pipeline on the 15 most important inputs by gain, excluding gender as a protected attribute. On the same test applicants it reaches ROC-AUC 0.753 (98.5\% of the full model's 0.764) and recalls 45.1\% of defaulters at a validation-chosen threshold of 0.14, and it is served through a small web application. Removing gender does not guarantee fair outcomes \citep{ying2024}; a fairness evaluation is part of the future work below.
+
+\subsection{Limitations and threats to validity}\label{sec:limitations}
+
+\begin{itemize}
+  \item \textbf{Single run.} Each protocol was run once with seed 42. The effects studied are large compared with the sampling error, but the closeness of LightGBM and XGBoost under Protocol C needs repeated runs and paired DeLong tests \citep{delong1988}.
+  \item \textbf{Confidence intervals.} The intervals for Protocols A and B treat rows as independent and are too narrow; applicant-level bootstrap intervals would be more appropriate.
+  \item \textbf{One auxiliary table.} Only the bureau table was joined. Other one-to-many tables, such as previous applications and instalment payments, may cause stronger or weaker leakage.
+  \item \textbf{Default hyperparameters.} Models were not tuned, by design, to stay comparable with the replicated study. Tuning could change absolute scores, but leakage would still advantage memorising models.
+  \item \textbf{Replication fidelity.} The original code is not available, so Protocol A follows the paper's written description. Newer library versions may produce small numeric differences.
+  \item \textbf{Pilot audit.} Six studies were assessed from their published text by one reviewer. A systematic review with a pre-registered protocol and two independent reviewers is needed before conclusions about prevalence can be drawn.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conclusion}
+
+Joining one-to-many credit tables row by row and splitting the rows at random places most applicants in both the training and the test set. On the Home Credit Default Risk dataset this leakage raised Random Forest ROC-AUC from 0.712 to 0.994 and recall from 0.4\% to 81\%, and it inverted the ranking of three standard models, so that the weakest model appeared to be the best. A pipeline with one row per applicant, preprocessing fitted on training data and probability-based evaluation gives ROC-AUC 0.764 with LightGBM, in line with recent studies that use all seven tables. Re-examining the study we replicated showed that its AUC values were computed from hard labels and that its tie between Random Forest and LightGBM rests on two identical confusion matrices. A pilot audit suggests that the information needed to rule out leakage is often missing from published work.
+
+Future work will (i) repeat all experiments over multiple seeds with paired DeLong tests and applicant-level bootstrap intervals; (ii) vary tree depth and leaf size to test whether memorisation explains the differences in inflation between models; (iii) extend the analysis to the previous-application and instalment tables; (iv) measure whether leakage also distorts feature importance and group fairness metrics; and (v) turn the pilot audit into a systematic review of Home Credit studies.
+
+\section*{Data and Code Availability}\label{sec:availability}
+
+The Home Credit Default Risk data are available from Kaggle \citep{montoya2018} and are not redistributed. All code, logs, result files and the web application are available at \url{https://github.com/swe-saif/credit-default-prediction}. The leaky and leakage-free protocols are implemented in \texttt{credit\_risk/leakage\_check.py} and \texttt{credit\_risk/train.py}.

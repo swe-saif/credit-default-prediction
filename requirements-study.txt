@@ -1,0 +1,6 @@
+# Extra packages for the leakage study (python -m credit_risk.study), on top of requirements.txt.
+-r requirements.txt
+scipy==1.18.1
+catboost==1.2.10
+imbalanced-learn==0.14.2
+pytest==9.1.1

@@ -1,0 +1,43 @@
+% IEEE two-column journal layout (IEEEtran). Build: latexmk -pdf main_ieee.tex
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+% \citealp is used in the shared body; natbib provides it in numeric mode as well.
+\newcommand{\figwidth}{\columnwidth}
+\newenvironment{widetable}{\begin{table*}[!t]}{\end{table*}}
+
+\emergencystretch=2em
+\begin{document}
+
+\title{Duplicated Borrowers, Inflated Results: Join Leakage in Multi-Table Credit Default Prediction}
+\author{Saifullah%
+\thanks{Saifullah is with [Department, University, City, Country] (e-mail: [corresponding author e-mail]).}}
+\markboth{Manuscript submitted for review}{Saifullah: Join Leakage in Multi-Table Credit Default Prediction}
+\maketitle
+
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+\begin{IEEEkeywords}
+Data leakage, credit default prediction, Home Credit, group-aware validation, reproducibility.
+\end{IEEEkeywords}
+
+\input{body}
+
+\section*{Acknowledgment}
+[Optional: supervisors, funding, computing resources.]
+
+\bibliographystyle{IEEEtranN}
+\bibliography{references}
+
+\end{document}

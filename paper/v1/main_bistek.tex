@@ -1,0 +1,49 @@
+% Journal layout following the Majalah Bisnis & IPTEK author guidelines:
+% IMRaD structure, Times New Roman 12 pt, 1.15 line spacing, italic abstract of at most 200 words,
+% at most five keywords, APA references. Build: latexmk -pdf main_bistek.tex
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}            % Times
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs,multirow,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[natbibapa]{apacite}  % APA style; provides \citet / \citep
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newcommand{\figwidth}{0.62\textwidth}
+\newenvironment{widetable}{\begin{table}[!htbp]}{\end{table}}
+
+\title{\textbf{Duplicated Borrowers, Inflated Results: Join Leakage in Multi-Table Credit Default Prediction}}
+\author{\textbf{Saifullah}\\
+  \normalsize [Department, Faculty, University, City, Country]\\
+  \normalsize [corresponding author e-mail]}
+\date{}
+
+\emergencystretch=2em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent\itshape
+\input{abstract}
+
+\medskip\noindent\upshape\textbf{Keywords:} data leakage; credit default prediction; Home Credit; group-aware validation; reproducibility
+\end{abstract}
+
+\input{body}
+
+\section*{Acknowledgments}
+[Optional: supervisors, funding, computing resources.]
+
+\bibliographystyle{apacite}
+\bibliography{references}
+
+\end{document}

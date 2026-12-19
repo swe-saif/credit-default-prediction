@@ -1,0 +1,6 @@
+/vendor/
+/var/*
+!/var/.gitkeep
+/.phpunit.cache/
+/build/
+/.phpunit.result.cache

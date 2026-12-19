@@ -10,6 +10,9 @@ __pycache__/
 *.csv
 # ...except the two synthetic sample applicants used by the API tests
 !data/sample_inputs.csv
+# ...and the documented dataset sample (dataset/DATA_DICTIONARY.md)
+!dataset/*.csv
+!backend-php/tests/fixtures/*.csv
 
 # Research models are large binaries - keep them out of git
 /models/
@@ -17,7 +20,7 @@ __pycache__/
 *.joblib
 *.zip
 # ...except the small deployed model (~150 KB) that the API and the CI tests load
-!backend/models/model_bundle.joblib
+!ml-service/models/model_bundle.joblib
 
 # Angular dependencies and build output
 frontend/node_modules/

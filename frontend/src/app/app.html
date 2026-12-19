@@ -25,7 +25,7 @@
 
     <div class="grid">
       @for (field of fields; track field.name) {
-        <label>
+        <label [for]="'field-' + field.name">
           <span>
             {{ field.label }}
             @if (!field.required) {
@@ -33,10 +33,10 @@
             }
           </span>
           @if (field.kind === 'number') {
-            <input type="number" step="any" [name]="field.name" [(ngModel)]="values[field.name]"
+            <input type="number" step="any" [id]="'field-' + field.name" [name]="field.name" [(ngModel)]="values[field.name]"
               [required]="field.required" />
           } @else {
-            <select [name]="field.name" [(ngModel)]="values[field.name]" [required]="field.required">
+            <select [id]="'field-' + field.name" [name]="field.name" [(ngModel)]="values[field.name]" [required]="field.required">
               <option [ngValue]="null">Select a value</option>
               @for (option of field.options ?? []; track option) {
                 <option [ngValue]="option">{{ option }}</option>
