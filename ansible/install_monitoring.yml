@@ -1,0 +1,45 @@
+# Install and verify a standard monitoring/diagnostic package in EVERY running container, in one run.
+# Idempotent: the second run reports changed=0 because the tool is already present.
+# The containers have no Python (Alpine Nginx, Debian PHP), so the tasks use the raw module, which only needs /bin/sh.
+- name: Install and verify monitoring tools in all application containers
+  hosts: app_containers
+  gather_facts: false
+  vars:
+    monitoring_package: htop
+
+  tasks:
+    - name: Detect the container's package manager
+      ansible.builtin.raw: |
+        if command -v apk >/dev/null 2>&1; then echo apk;
+        elif command -v apt-get >/dev/null 2>&1; then echo apt;
+        else echo none; fi
+      register: pkg_manager
+      changed_when: false
+
+    - name: Fail clearly when no supported package manager exists
+      ansible.builtin.fail:
+        msg: "{{ inventory_hostname }} has neither apk nor apt-get"
+      when: pkg_manager.stdout | trim == 'none'
+
+    - name: Install {{ monitoring_package }} only if it is missing
+      ansible.builtin.raw: |
+        if command -v {{ monitoring_package }} >/dev/null 2>&1; then
+          echo ALREADY_PRESENT
+        elif [ "{{ pkg_manager.stdout | trim }}" = "apk" ]; then
+          apk add --no-cache {{ monitoring_package }} >/dev/null && echo INSTALLED
+        else
+          apt-get update -qq >/dev/null &&
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends {{ monitoring_package }} >/dev/null &&
+          rm -rf /var/lib/apt/lists/* && echo INSTALLED
+        fi
+      register: install_result
+      changed_when: "'INSTALLED' in install_result.stdout"
+
+    - name: Verify that {{ monitoring_package }} runs
+      ansible.builtin.raw: "{{ monitoring_package }} --version | head -n 1"
+      register: verify_result
+      changed_when: false
+
+    - name: Report the installed version
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} ({{ pkg_manager.stdout | trim }}): {{ verify_result.stdout | trim }}"

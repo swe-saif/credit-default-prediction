@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 .env
 .env.*
+!.env.example
 
 # Data (Home Credit CSVs, ~360 MB) - download from Kaggle, never commit
 *.csv

@@ -1,0 +1,10 @@
+# Dependencies and build output are recreated inside the image.
+node_modules/
+dist/
+.angular/
+coverage/
+.vscode/
+proxy.docker.conf.json
+.env
+.env.*
+*.log

@@ -7,7 +7,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs,multirow,array}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta}
+\usetikzlibrary{arrows.meta,fit}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}
@@ -584,6 +584,58 @@ Join leakage is hard to see from scores alone. The leaky LightGBM result (ROC-AU
   \item \textbf{Pilot audit.} Six studies were assessed from their published text by one reviewer; a systematic review is needed before conclusions about prevalence.
 \end{itemize}
 
+\section{System Architecture, DevOps Pipeline and Reproducibility}\label{sec:devops}
+
+The corrected model is delivered as a containerised, multi-service web application so that the research result can be inspected, re-run and deployed from one repository. Fig.~\ref{fig:arch} shows the three services.
+
+\begin{figure}[t]
+\centering
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tikzpicture}[font=\footnotesize, box/.style={draw, rounded corners, align=center, minimum height=1.0cm, text width=2.1cm, fill=gray!8}, arr/.style={-latex, thick}]
+\node[box] (ui) at (0,0) {\textbf{frontend}\\Angular + Nginx\\port 80};
+\node[box] (php) at (3.1,0) {\textbf{backend-php}\\PHP 8.3 + Apache\\REST API, port 8080};
+\node[box] (ml) at (6.2,0) {\textbf{ml-service}\\Flask + gunicorn\\LightGBM, internal};
+\node[draw, dashed, fit=(ui)(php)(ml), inner sep=7pt, label={[font=\scriptsize]below:Docker bridge network \texttt{credit-net} (Docker Compose, AWS EC2)}] {};
+\node[box, text width=1.6cm, minimum height=0.7cm] (db) at (3.1,-1.6) {SQLite volume};
+\draw[arr] (ui) -- node[above, font=\scriptsize]{/api/*} (php);
+\draw[arr] (php) -- node[above, font=\scriptsize]{/predict} (ml);
+\draw[arr] (php) -- (db);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Deployed architecture. The browser talks only to Nginx; the PHP backend owns users, the applicant catalog and saved results, and calls the model service over the internal network.}
+\label{fig:arch}
+\end{figure}
+
+\textbf{Services.} The \emph{ml-service} loads the compact 15-input LightGBM pipeline exported by the study code (Section~\ref{sec:methods}) and serves \texttt{/predict} with gunicorn; it validates every input against the training schema and applies the threshold chosen on the validation set. The \emph{backend-php} service (PHP~8.3, Composer, PHPStan level~6, PHPUnit) handles registration and token login, an applicant catalog of 200 held-out test-split applicants built per applicant (one row each, so no join leakage), prediction requests, and stores each result with its model version. The \emph{frontend} is an Angular application served by Nginx, which forwards \texttt{/api/*} to PHP; the PHP API also answers cross-origin requests from configured origins (CORS).
+
+\textbf{Containers.} Each service has its own Dockerfile and \texttt{.dockerignore} (multi-stage builds, health checks, a non-root user for the model service). A single \texttt{compose.yaml} defines the three services on a custom bridge network, waits for health checks before starting dependants, tags every image with a semantic version (\texttt{v1.0.0}) and \texttt{latest}, and takes all runtime settings (ports, service URLs, database and model paths, allowed origins) from a documented \texttt{.env} file. The whole platform starts with \texttt{docker compose up -d --build}.
+
+\textbf{Pipelines.} Table~\ref{tab:pipelines} lists the GitHub Actions workflows. The backend and frontend pipelines are path-filtered, so a failure in one is reported without running or marking the other. The integration pipeline starts all containers together and runs 22 end-to-end assertions over registration and login, catalog listing and details, inference on catalog and manually entered inputs, saved-result retrieval and logout; the deployment job depends on it and cannot start if any assertion fails. Branches follow \texttt{main}/\texttt{develop}/\texttt{feature/*} with pull requests.
+
+\begin{table*}[t]
+\caption{Continuous integration and delivery workflows}
+\label{tab:pipelines}
+\centering
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Workflow & Trigger & Checks \\
+\midrule
+\texttt{backend-ci} & \texttt{backend-php/**} & Composer install, \texttt{php -l}, PHPStan, 17 PHPUnit tests, artifact \\
+\texttt{frontend-ci} & \texttt{frontend/**} & \texttt{npm ci}, ESLint, TypeScript check, unit tests, production build \\
+\texttt{ml-service-ci} & \texttt{ml-service/**}, \texttt{credit\_risk/**} & syntax check, 9 pytest API tests \\
+\texttt{docker-build} & Docker files, services & build all images, start stack, \texttt{docker compose ps}, smoke test \\
+\texttt{integration-e2e} & every push and pull request & full stack + 22 E2E assertions; gates deployment to EC2 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\textbf{Cloud deployment and configuration management.} The stack runs on an AWS EC2 instance (Ubuntu~24.04, t3.small, 2~GB swap) with Docker Engine and the Compose plugin. Its security group admits only SSH (22, from the administrator's address), HTTP (80) and the API port (8080); the model service is not published. An idempotent Ansible playbook, using the \texttt{community.docker.docker} connection, installs and verifies a diagnostic package (\texttt{htop}) in every running container in one execution; a second run reports no changes.
+
+\textbf{Reproducibility.} The repository contains the study code, the result files from which every number in this paper is generated, a documented 5{,}000-applicant sample of the data with the script that draws it, the application, the pipelines, the Ansible playbook and this manuscript's \LaTeX{} source.
+
 \section{Conclusion}\label{sec:conclusion}
 
 Joining one-to-many credit tables row by row and splitting the rows at random placed \obsOverlapMin{} of test rows next to a copy of the same applicant in training. On the Home Credit dataset this inflated ROC-AUC by up to \InflRF{}, by an amount that grew with model capacity and with the number of rows per applicant and vanished for logistic regression. Because the inflation differs between models, the leaky protocol reversed the ranking of five models in every seed and favoured the model that generalises worst. With one row per applicant, LightGBM is the best model (ROC-AUC \CaucLGBM{}), significantly ahead of XGBoost, Random Forest and logistic regression. The replicated study's tie between Random Forest and LightGBM rests on identical confusion matrices and label-based AUC values, and the information needed to rule out leakage is often missing from published work.
@@ -592,7 +644,7 @@ Future work will extend the analysis to the other auxiliary tables and to other 
 
 \section*{Data and Code Availability}\label{sec:availability}
 
-The Home Credit Default Risk data are available from Kaggle \citep{montoya2018} and are not redistributed. Code, logs, result files and the web application are available at \url{https://github.com/swe-saif/credit-default-prediction}. The experiments are run with \texttt{python -m credit\_risk.study}; every number, table and figure in this paper is generated from the resulting files by \texttt{paper/scripts/make\_assets.py}.
+The Home Credit Default Risk data are available from Kaggle \citep{montoya2018}; the repository holds only a documented 5{,}000-applicant sample drawn from the held-out test split. Code, logs, result files and the web application are available at \url{https://github.com/swe-saif/credit-default-prediction}. The experiments are run with \texttt{python -m credit\_risk.study}; every number, table and figure in this paper is generated from the resulting files by \texttt{paper/scripts/make\_assets.py}.
 
 
 \section*{Acknowledgment}
