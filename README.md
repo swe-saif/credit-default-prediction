@@ -7,7 +7,7 @@
 [![Integration & E2E](https://github.com/swe-saif/credit-default-prediction/actions/workflows/integration-e2e.yml/badge.svg)](https://github.com/swe-saif/credit-default-prediction/actions/workflows/integration-e2e.yml)
 
 **Author:** Saifullah (BSSE-F23-A, 232023) · DevOps Lab, BSSE Semester VII, Fall 2026
-**Live deployment (AWS EC2):** `http://<EC2-PUBLIC-IP>` (UI) · `http://<EC2-PUBLIC-IP>:8080/api/health` (API)
+**Live deployment (AWS EC2):** `http://3.25.171.212` (UI) · `http://3.25.171.212:8080/api/health` (API)
 
 ---
 
@@ -96,7 +96,7 @@ To enable the automatic EC2 deployment job, add repository secrets `EC2_HOST`, `
 
 ## 5. AWS EC2 and Ansible proof of work
 
-**Instance:** Ubuntu Server 24.04 LTS, `t3.small` (2 vCPU, 2 GB RAM) + 2 GB swap, 20 GB gp3, key pair `credit-key`, Docker Engine + Compose plugin.
+**Instance:** `credit-default` (i-0cb9bedddf1409e6a), region ap-southeast-2 (Sydney), public IP 3.25.171.212; Ubuntu Server 24.04 LTS, `t3.small` (2 vCPU, 2 GB RAM) + 2 GB swap, 20 GB gp3, key pair `credit-key`, Docker Engine + Compose plugin.
 
 **Security group `credit-default-sg` (inbound):**
 
@@ -113,7 +113,7 @@ The model service (5000) is not published; it is reachable only inside the Docke
 ```bash
 curl -fsSL https://get.docker.com | sudo sh
 git clone https://github.com/swe-saif/credit-default-prediction.git && cd credit-default-prediction
-cp .env.example .env     # set CORS_ALLOWED_ORIGINS=http://<EC2-PUBLIC-IP>,http://localhost
+cp .env.example .env     # set CORS_ALLOWED_ORIGINS=http://3.25.171.212,http://localhost
 sudo docker compose up -d --build && sudo docker compose ps
 ```
 
@@ -134,6 +134,8 @@ sudo ansible-playbook -i ansible/inventory.ini ansible/install_monitoring.yml | 
 | Evidence | Screenshot |
 |---|---|
 | Playbook run (changed=1 per container) and re-run (changed=0) | ![ansible](docs/screenshots/ansible.png) |
+
+Full terminal output of both runs on the EC2 host: [`ansible/run_output.txt`](ansible/run_output.txt) — first run `changed=1` on all three containers (htop 3.4.1 via apt on the Debian images, 3.3.0 via apk on Alpine Nginx), second run `changed=0`.
 
 ## 6. Research manuscript and citation
 
