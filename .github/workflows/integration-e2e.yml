@@ -1,0 +1,72 @@
+# Pipeline 3: combined full-stack quality gate. Starts ALL containers together with Docker Compose,
+# runs the end-to-end tests (registration/login, catalog, research inference, saved results), and
+# only if every assertion passes allows the deployment job to run (deploy needs: e2e).
+name: Integration & E2E (quality gate)
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Compose up + end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create .env (UI on 8081, API on 8080)
+        run: |
+          cp .env.example .env
+          sed -i 's/^FRONTEND_PORT=.*/FRONTEND_PORT=8081/' .env
+
+      - name: Build and start all services together
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: docker compose ps
+        run: docker compose ps
+
+      - name: End-to-end tests (curl through Nginx -> PHP -> ML service)
+        run: bash tests/e2e/e2e.sh http://localhost:8081 http://localhost:8080
+
+      - name: Container logs (on failure)
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+
+  deploy:
+    name: Deploy to AWS EC2 (only after E2E passed)
+    needs: e2e                      # the gate: this job never starts if any E2E assertion failed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      EC2_HOST: ${{ secrets.EC2_HOST }}
+    steps:
+      - name: Skip when the EC2 secrets are not configured
+        if: env.EC2_HOST == ''
+        run: echo "EC2_HOST secret not set - deployment skipped (the E2E gate still passed)."
+
+      - name: Pull and restart the stack on EC2
+        if: env.EC2_HOST != ''
+        env:
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2.pem && chmod 600 ~/.ssh/ec2.pem
+          ssh -i ~/.ssh/ec2.pem -o StrictHostKeyChecking=accept-new "${EC2_USER:-ubuntu}@$EC2_HOST" \
+            'cd ~/credit-default-prediction && git pull --ff-only && sudo docker compose up -d --build --wait && sudo docker compose ps'
